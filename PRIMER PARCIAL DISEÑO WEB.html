@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>TP Entregable</title>
+    <link rel='stylesheet' href='https://code.jquery.com/ui/1.11.1/themes/smoothness/jquery-ui.css'>
+    <script src='https://code.jquery.com/jquery-1.12.4.js'></script>
+    <script src='https://code.jquery.com/ui/1.12.1/jquery-ui.js'></script>
+    <style>
+       
+    body { 
+        font-family: Arial, sans-serif; 
+        margin: 20px; 
+        background-color: #fafafa;
+        color: #333;
+    }
+
+    table { 
+        border-collapse: collapse; 
+        width: 80%; 
+        margin: 20px auto; 
+        background: white;
+        border: 1px solid #ccc;
+    }
+
+    th, td { 
+        padding: 10px; 
+        text-align: left; 
+        border-bottom: 1px solid #ddd; 
+    }
+
+    th { 
+        background-color: #f7f7f7; 
+        font-weight: bold; 
+        text-align: center;
+    }
+
+    input { 
+        padding: 6px; 
+        width: 95%; 
+        border: 1px solid #ccc; 
+        border-radius: 4px;
+    }
+
+    button {
+        background-color: #3498db; 
+        color: white; 
+        border: none;
+        padding: 6px 12px; 
+        cursor: pointer; 
+        border-radius: 4px;
+        font-size: 14px;
+    }
+
+    button:hover { 
+        background-color: #2980b9; 
+    }
+
+    #popUp { 
+        background-color: #fff; 
+        padding: 15px; 
+        border-radius: 6px; 
+    }
+
+    #popUp table { 
+        width: 100%; 
+    }
+
+    #popUp label { 
+        font-weight: bold; 
+    }
+
+    #popUp input { 
+        width: 100%; 
+        padding: 6px; 
+        margin: 5px 0;
+        border: 1px solid #ccc; 
+        border-radius: 4px; 
+    }
+</style>
+
+    </style>
+    <script>
+        const url = 'https://jsonplaceholder.typicode.com/photos'; // URL del servidor del profe y endpoint de la API
+
+        window.onload = function () {
+            $('#popUp').hide(); 
+            getObjects();   
+        }
+
+        function loadObjects() {  
+            return new Promise(function (resolve, reject) {
+                var request = new XMLHttpRequest(); //objeto HTTP el que va a ejecutar la peticion http
+                request.open('GET', url);  //URL DEL SERVIDOR y Endpoint = url
+                request.responseType = 'json';  // Tipo de respuesta que se espera
+                request.onload = function () {    
+                    if (request.status == 200) {   //tipo de respuesta http 200 = es correcto
+                        resolve(request.response);
+                    } else {
+                        reject(Error(request.statusText)); // Error si la respuesta no fue exitosa
+                    }
+                }
+                request.onerror = function () {   // Error en caso de que falle la conexión
+                    reject(Error('Error: unexpected network error.'));
+                }
+                request.send(); 
+            })
+        }
+
+        function addObject(object) {
+            return new Promise(function (resolve, reject) {
+                var request = new XMLHttpRequest();
+                request.open('POST', url);       //agregar un nuevo registro
+                request.setRequestHeader('Content-Type', 'application/json'); // Envío datos en JSON
+                request.onload = function () {
+                    if (request.status == 201) {  // http 201 = creado
+                        resolve(request.response);  // Devuelvo el objeto agregado
+                    } else {
+                        reject(Error(request.statusText));
+                    }
+                }
+                request.onerror = function () {
+                    reject(Error('Error: unexpected network error.'));
+                }
+                request.send(JSON.stringify(object)); // Envío el objeto al JSON
+            })
+        }
+
+        function removeObject(id) {
+            return new Promise(function (resolve, reject) {
+                var request = new XMLHttpRequest();
+                request.open('DELETE', url + '/' + id); // elimino un registro mediante el ID
+                request.onload = function () {
+                    resolve(request.response);      
+                }
+                request.onerror = function () {
+                    reject(Error('Error: unexpected network error.')); 
+                }
+                request.send();
+            })
+        }
+
+        function modifyObject(id, object) {
+            return new Promise(function (resolve, reject) { //devuelve una promesa = una promesa es una funcion que adentro tiene datos
+                var request = new XMLHttpRequest();
+                request.open('PUT', url + '/' + id);   //  modificar un registro por ID
+                request.setRequestHeader('Content-Type', 'application/json');
+                request.onload = function () {
+                    if (request.status == 200) {    //  HTTP 200 es correcto
+                        resolve(request.response);  // Devuelvo el objeto modificado
+                    } else {
+                        reject(Error(request.statusText));
+                    }
+                }
+                request.onerror = function () {
+                    reject(Error('Error: unexpected network error.'));
+                }
+                request.send(JSON.stringify(object)); // Envío el objeto modificado
+            })
+        }
+
+        function getObjects() {
+            loadObjects().then(response => {
+                var tbody = document.querySelector('tbody');
+                tbody.innerHTML = ''; // Limpio la tabla
+                response.slice(0, 10).forEach(object => { // muestro 10 para no sobrecargar
+                    insertTr(object, true); // Inserto una fila 
+                });
+            }).catch(reason => { 
+                console.error(reason); //si hay error lo muestro en consola
+            })
+        }
+
+        function saveObject() {
+            if (document.getElementById('title').value.trim()!== '' &&
+                document.getElementById('url').value.trim() !== '') {
+
+                // Creo el objeto con los datos del formulario
+                var obj = {
+                    albumId: 1,
+                    title: document.getElementById('title').value,
+                    url: document.getElementById('url').value,
+                    thumbnailUrl: document.getElementById('url').value //uso la misma url
+                };
+
+                addObject(obj).then(response => {
+                    var newObj = JSON.parse(response); // parseo la respuesta
+                    insertTr(newObj, true);   // agrego una fila a la tabla
+                }).catch(reason => {
+                    console.error(reason); //muestro error por si falla 
+                })
+            }
+        }
+
+        function deleteObject(object) {
+            removeObject(object.id).then(() => {
+                document.getElementById(object.id).remove(); // Elimino la fila de la tabla
+            }).catch(reason => {
+                console.error(reason);
+            })
+        }
+
+        function updateObject() {
+            // Creo un objeto con los nuevos valores
+            var obj = {
+                albumId: 1,
+                title: document.getElementsByName('title2')[0].value,
+                url: document.getElementsByName('url2')[0].value,
+                thumbnailUrl: document.getElementsByName('url2')[0].value
+            };
+
+            var id = document.getElementsByName('id2')[0].value;
+
+            modifyObject(id, obj).then(() => { // Llamo a la promesa de actualización
+                var row = document.getElementById(id);
+                row.childNodes[1].innerHTML = obj.title; // actualizo los valores en la tabla
+                row.childNodes[2].innerHTML = `<a href="${obj.url}" target="_blank">Link</a>`;
+                row.childNodes[3].innerHTML = `<img src="${obj.thumbnailUrl}" width="50">`;
+                $('#popUp').dialog('close');   // cierro el popup
+            }).catch(reason => {
+                console.error(reason);
+            })
+        }
+
+        function insertTr(object, canChange) {
+            var tbody = document.querySelector('tbody');
+            var row = tbody.insertRow();    // tomo el Tboody y le agrego una fila
+            row.setAttribute('id', object.id);    // Le celda del Tbody le agrego un Id
+            row.insertCell().innerHTML = object.id;  // columna ID
+            row.insertCell().innerHTML = object.title;   // Columna TITLE
+            row.insertCell().innerHTML = `<a href="${object.url}" target="_blank">Link</a>`; // Columna URL
+            row.insertCell().innerHTML = `<img src="${object.thumbnailUrl}" width="50">`;    // Columna THUMBNAIL
+
+            if (canChange) {
+                // Botón para ver (abre popup)
+                row.insertCell().innerHTML = `<button onclick='viewObject(${JSON.stringify(object)})'>VIEW</button>`;
+                // Botón para borrar
+                row.insertCell().innerHTML = `<button onclick='deleteObject(${JSON.stringify(object)})'>DELETE</button>`;
+            }
+            clearInputs(); // Limpio 
+        }
+
+        function viewObject(object) {
+            // Cargo los datos en el popup
+            document.getElementsByName('id2')[0].value = object.id;
+            document.getElementsByName('title2')[0].value = object.title;
+            document.getElementsByName('url2')[0].value = object.url;
+            $('#popUp').dialog({
+                closeText: ''
+            }).css('font-size', '15px');
+        }
+
+        function clearInputs() {
+            // Limpio los campos de entrada
+            document.getElementById('title').value = '';
+            document.getElementById('url').value = '';
+        }
+    </script>
+</head>
+
+<body>
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>TITLE</th>
+                <th>URL</th>
+                <th>THUMBNAIL</th>
+                <th colspan='2'></th>
+            </tr>
+        </thead>
+        <tbody></tbody>
+        <tfoot>
+            <tr>
+                <td></td>
+                <td><input id='title' placeholder="Title"/></td>
+                <td><input id='url' placeholder="URL"/></td>
+                <td></td>
+                <td colspan='2'><button onclick='saveObject()'>ADD</button></td>
+            </tr>
+        </tfoot>
+    </table>
+
+    <div id='popUp'>
+        <table>
+            <tr>
+                <td><label>ID</label></td>
+                <td><input name='id2' readonly /></td>
+            </tr>
+            <tr>
+                <td><label>TITLE</label></td>
+                <td><input name='title2' /></td>
+            </tr>
+            <tr>
+                <td><label>URL</label></td>
+                <td><input name='url2' /></td>
+            </tr>
+            <tr>
+                <td colspan='2' style='text-align:center'><button onclick='updateObject()'>UPDATE</button></td>
+            </tr>
+        </table>
+    </div>
+</body>
+</html>
